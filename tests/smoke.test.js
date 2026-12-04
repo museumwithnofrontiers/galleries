@@ -57,10 +57,14 @@ describe('website smoke test', () => {
       expect.stringMatching(/\/theme\/assets\/sh\.jpg$/),
     ])
     expect(host.querySelectorAll('.mwnf-footer__social-link')).toHaveLength(6)
-    // Each gallery links to its own site: its new site from viewer-core
-    // 2.18.0 on (inventory-app#2482), its legacy host before.
+    // Each gallery links to its own website, at the address the package ships
+    // ready (`url`, galleries-data 1.0.19): never legacy's host.
+    const [galleries] = await loadEntities(['galleries'])
+    const urls = new Set(galleries.map((gallery) => gallery.url))
     for (const link of host.querySelectorAll('a.mwnf-sibling-galleries__gallery')) {
-      expect(link.getAttribute('href')).toMatch(/^https:\/\/(museumwithnofrontiers\.github\.io\/[a-z-]+\/#\/|[a-z-]+\.museumwnf\.org)/)
+      expect(urls.has(link.getAttribute('href')), link.getAttribute('href')).toBe(true)
+      const { hostname } = new URL(link.getAttribute('href'))
+      expect(hostname === 'museumwnf.org' || hostname.endsWith('.museumwnf.org'), hostname).toBe(false)
     }
     expect(texts(host, '.mwnf-footer__link')).toEqual([
       'About MWNF', 'Contact', 'Important Legal Notice', 'Credits', 'Cookies',
@@ -74,8 +78,8 @@ describe('website smoke test', () => {
 
     expect(galleries.length).toBeGreaterThan(0)
     for (const gallery of galleries) {
-      expect(galleryImage(gallery), gallery.slug).toBeTruthy()
-      expect(galleryIcon(gallery), gallery.slug).toBeTruthy()
+      expect(galleryImage(gallery), gallery.id).toBeTruthy()
+      expect(galleryIcon(gallery), gallery.id).toBeTruthy()
     }
   })
 
@@ -145,8 +149,8 @@ describe('website smoke test', () => {
   }, 60000)
 
   it("lists a partner's objects, each leading to its sheet", async () => {
-    const [partners, items] = await loadEntities(['partners', 'items'])
-    const turin = partners.find((partner) => partner.backward_compatibility === 'mwnf3:museums:Mus06:it')
+    const [partners, items, paths] = await loadEntities(['partners', 'items', 'legacy_paths'])
+    const turin = partners.find((partner) => partner.id === paths.partners['it/Mus06'])
     const { app, host } = await mountOn(`#/partner/${turin.id}/objects`, '.mwnf-dxa-gallery-objects__name')
 
     expect(host.querySelector('.mwnf-dxa-gallery-objects__name').textContent.trim()).toBe('Museo Nazionale dell’Automobile')
@@ -158,8 +162,8 @@ describe('website smoke test', () => {
   }, 60000)
 
   it("renders an object's sheet as legacy's, linked to the gallery that shows it", async () => {
-    const [items] = await loadEntities(['items'])
-    const bordino = items.find((item) => item.backward_compatibility === 'mwnf3:objects:GALLERIES:it:Mus06:1')
+    const [items, paths] = await loadEntities(['items', 'legacy_paths'])
+    const bordino = items.find((item) => item.id === paths.items['GALLERIES/it/Mus06/1'])
     const { app, host } = await mountOn(`#/item/${bordino.id}`, '.mwnf-dxa-sheet, .mwnf-sheet')
 
     await vi.waitFor(() => expect(host.textContent).toContain('Bordino Steam Carriage'), { timeout: 20000 })
@@ -187,8 +191,8 @@ describe('website smoke test', () => {
     list.app.unmount()
 
     // Legacy's partner address names the museum by country and legacy id.
-    const [partners] = await loadEntities(['partners'])
-    const swiss = partners.find((partner) => partner.backward_compatibility === 'mwnf3:museums:Mus01:sw')
+    const [partners, items, paths] = await loadEntities(['partners', 'items', 'legacy_paths'])
+    const swiss = partners.find((partner) => partner.id === paths.partners['sw/Mus01'])
     const profile = await mountSite(config, messages, '#/partner/GALLERIES/sw/Mus01/en')
     await vi.waitFor(() => expect(profile.router.currentRoute.value.name).toBe('partner'), { timeout: 20000 })
     expect(profile.router.currentRoute.value.params.id).toBe(swiss.id)
@@ -200,8 +204,7 @@ describe('website smoke test', () => {
     expect(objects.router.currentRoute.value.query).toEqual({ page: '2' })
     objects.app.unmount()
 
-    const [items] = await loadEntities(['items'])
-    const bordino = items.find((item) => item.backward_compatibility === 'mwnf3:objects:GALLERIES:it:Mus06:1')
+    const bordino = items.find((item) => item.id === paths.items['GALLERIES/it/Mus06/1'])
     const sheet = await mountSite(config, messages, '#/database-item/GALLERIES/it/Mus06/1/en')
     await vi.waitFor(() => expect(sheet.router.currentRoute.value.name).toBe('item'), { timeout: 20000 })
     expect(sheet.router.currentRoute.value.params.id).toBe(bordino.id)

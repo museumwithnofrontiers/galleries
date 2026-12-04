@@ -36,18 +36,19 @@ const languages = offeredLanguages({ entity: LANGUAGE_ENTITY })
 const meta = sectionMeta(['gallery', 'items', 'partners', 'countries'])
 
 
-/** An object by legacy's own key (`<database>/<country>/<museum id>/<number>`), for legacy's object addresses. */
-async function itemByLegacyKey(database, country, museum, number) {
-  const [items] = await loadEntities(['items'])
-  const key = `mwnf3:objects:${database}:${country}:${museum}:${number}`
-  return items.find((item) => item.backward_compatibility === key) ?? null
+// Legacy's addresses, resolved by the package (`legacy_paths.json`,
+// galleries-data 1.0.19): the website looks an address up and knows no legacy key.
+
+/** An object's id by legacy's address (`<database>/<country>/<museum id>/<number>`). */
+async function itemIdByLegacyPath(database, country, museum, number) {
+  const [paths] = await loadEntities(['legacy_paths'])
+  return paths?.items?.[`${database}/${country}/${museum}/${number}`] ?? null
 }
 
-/** A partner by legacy's own key (`<country>/<museum id>`), for legacy's partner addresses. */
-async function partnerByLegacyKey(country, museum) {
-  const [partners] = await loadEntities(['partners'])
-  const key = `mwnf3:museums:${museum}:${country}`
-  return partners.find((partner) => partner.backward_compatibility === key) ?? null
+/** A partner's id by legacy's address (`<country>/<museum id>`). */
+async function partnerIdByLegacyPath(country, museum) {
+  const [paths] = await loadEntities(['legacy_paths'])
+  return paths?.partners?.[`${country}/${museum}`] ?? null
 }
 
 export default {
@@ -223,23 +224,23 @@ export default {
     {
       path: '/partner/:database/:country/:museum/:language?',
       resolve: async ({ country, museum }) => {
-        const partner = await partnerByLegacyKey(country, museum)
-        return partner ? { name: 'partner', params: { id: partner.id } } : null
+        const id = await partnerIdByLegacyPath(country, museum)
+        return id ? { name: 'partner', params: { id } } : null
       },
     },
     {
       path: '/partner-objects/:database/:country/:museum/:page?',
       resolve: async ({ country, museum, page }) => {
-        const partner = await partnerByLegacyKey(country, museum)
-        if (!partner) return null
-        return { name: 'partner-objects', params: { id: partner.id }, query: Number(page) > 1 ? { page } : {} }
+        const id = await partnerIdByLegacyPath(country, museum)
+        if (!id) return null
+        return { name: 'partner-objects', params: { id }, query: Number(page) > 1 ? { page } : {} }
       },
     },
     {
       path: '/database-item/:database/:country/:museum/:number/:language?',
       resolve: async ({ database, country, museum, number }) => {
-        const item = await itemByLegacyKey(database, country, museum, number)
-        return item ? { name: 'item', params: { id: item.id } } : null
+        const id = await itemIdByLegacyPath(database, country, museum, number)
+        return id ? { name: 'item', params: { id } } : null
       },
     },
   ],
