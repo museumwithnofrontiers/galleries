@@ -30,16 +30,15 @@ export function countryLabel(countryId, lang = 'en') {
 
 /** A gallery's name in `lang`, English where it has none in that language. */
 export function galleryName(gallery, lang = 'en') {
-  return gallery?.names?.[lang] ?? gallery?.names?.en ?? gallery?.slug ?? ''
+  return gallery?.names?.[lang] ?? gallery?.names?.en ?? ''
 }
 
 /**
- * Where a gallery lives. The package records each gallery's legacy host as a
- * reference, never a built address (decision Q3), and the hub links it the
- * way the gallery sites link their siblings.
+ * Where a gallery lives: its website's address, which the package ships ready
+ * to link (`url`, galleries-data 1.0.19). The hub knows no host of its own.
  */
 export function galleryUrl(gallery) {
-  return gallery?.legacy_host || null
+  return gallery?.url || null
 }
 
 /**
@@ -53,11 +52,11 @@ export function galleryImage(gallery) {
 }
 
 // Each gallery's icon on the galleries list: legacy's own pictures, which only
-// ever lived in its client, kept here under the gallery's legacy key.
+// ever lived in its client, kept here under the gallery's id.
 const icons = import.meta.glob('../assets/galleries/*.png', { eager: true, import: 'default' })
 
 export function galleryIcon(gallery) {
-  return icons[`../assets/galleries/${gallery?.slug}.png`] ?? null
+  return icons[`../assets/galleries/${gallery?.id}.png`] ?? null
 }
 
 /** `count` records at random, reshuffled per call: legacy drew its featured picks per request. */
