@@ -63,7 +63,8 @@ describe('website smoke test', () => {
     const urls = new Set(galleries.map((gallery) => gallery.url))
     for (const link of host.querySelectorAll('a.mwnf-sibling-galleries__gallery')) {
       expect(urls.has(link.getAttribute('href')), link.getAttribute('href')).toBe(true)
-      expect(link.getAttribute('href')).not.toMatch(/museumwnf\.org/)
+      const { hostname } = new URL(link.getAttribute('href'))
+      expect(hostname === 'museumwnf.org' || hostname.endsWith('.museumwnf.org'), hostname).toBe(false)
     }
     expect(texts(host, '.mwnf-footer__link')).toEqual([
       'About MWNF', 'Contact', 'Important Legal Notice', 'Credits', 'Cookies',
