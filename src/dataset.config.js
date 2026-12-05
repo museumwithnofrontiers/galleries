@@ -4,7 +4,7 @@ import {
 import { mwnfSocialLinks } from '@museumwnf/viewer-layout'
 import {
   GalleryAbout, GalleryCredits, GalleryItemDetail, GalleryPartnerObjects, GalleryPartners, GalleryShell, PartnerDetail,
-  galleryPartnerDetail,
+  galleryPartnerDetail, projectChips,
 } from '@museumwnf/viewer-layout/dxa'
 import { chrome } from './chrome.js'
 import HubHome from './views/HubHome.vue'
@@ -63,11 +63,11 @@ export default {
   // sheet's source credit and citation, and the sibling sites' links, read it.
   site: { origin: 'https://museumwithnofrontiers.github.io/galleries' },
 
-  // The source-database chip's colour on the object sheet, per project: the
-  // hub's objects are all MWNF Galleries records.
-  projectColors: {
-    'a0817323-79ca-53fc-95ac-9f65ee2fcbac': 'mwnf-chip--Galleries', // MWNF Galleries
-  },
+  // The source-database chip's colour on the object sheet, per project, from
+  // the site each project is home to (manifest.projects[id].home_site): the
+  // hub's objects are all MWNF Galleries records, which have no home site of
+  // their own and take the Galleries chip.
+  projectColors: projectChips(manifest),
 
   features: {
     // No generic entity pages: those routes expose the data package's shape

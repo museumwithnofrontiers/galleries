@@ -84,9 +84,15 @@ export const partnerViewCtx = {
   objectsRoute: (partner) => (partner.item_count > 0 ? { name: 'partner-objects', params: { id: partner.id } } : null),
 }
 
-/** Legacy's featured partners: `count` of them at random, as viewer-core's `partnerView()` builds them. */
+/**
+ * Legacy's featured partners: `count` of them at random, as viewer-core's
+ * `partnerView()` builds them, drawn from the partners the panel marks
+ * Featured (partners.json `featured`), or from every partner while none is.
+ */
 export function featuredPartners(count, lang = 'en') {
-  return pickRandom(partners.value, count).map((partner) =>
+  const all = partners.value ?? []
+  const featured = all.filter((partner) => partner.featured === true)
+  return pickRandom(featured.length ? featured : all, count).map((partner) =>
     partnerView(partner, pkg.tr('partners', partner.id, lang), partnerViewCtx),
   )
 }
