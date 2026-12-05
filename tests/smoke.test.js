@@ -7,6 +7,7 @@ import { catalogues as sharedTexts } from '@museumwnf/viewer-i18n/gallery'
 import ownTexts from '../locales/en.json'
 import config, { LANGUAGE_ENTITY } from '../src/dataset.config.js'
 import { galleryIcon, galleryImage } from '../src/composables/hub.js'
+import paths from '../src/legacy-paths.json'
 
 // The same two layers main.js assembles, in the same order: the shared bundle
 // first, this website's own file last. Mounting without them would prove
@@ -32,7 +33,7 @@ describe('website smoke test', () => {
     // banner with "Welcome to" over the hub's name, legacy's menu.
     expect(host.querySelector('.mwnf-header__brand-logo').getAttribute('src')).toMatch(/\/theme\/assets\/logo\.png$/)
     expect(host.querySelector('.mwnf-banner__image').getAttribute('src')).toMatch(
-      /\/theme\/assets\/chrome\/thematic_gallery\/thg_galleries\/45\/banner\.jpg$/,
+      /\/theme\/assets\/banner\.jpg$/,
     )
     // The title, then legacy's "»" to the galleries list.
     expect(host.querySelector('.mwnf-banner__title').textContent.trim()).toMatch(/^MWNF Galleries »$/)
@@ -49,7 +50,7 @@ describe('website smoke test', () => {
     // repository, and the three virtual museums' picture banners beside them.
     expect(host.querySelectorAll('.mwnf-sibling-galleries__gallery')).toHaveLength(4)
     for (const image of host.querySelectorAll('.mwnf-sibling-galleries__gallery img')) {
-      expect(image.getAttribute('src')).toMatch(/\/theme\/assets\/chrome\/thematic_gallery\/thg_galleries\/\d+\/1\.jpg$/)
+      expect(image.getAttribute('src')).toMatch(/\/src\/assets\/tiles\/[0-9a-f-]{36}\.jpg$/)
     }
     expect([...host.querySelectorAll('.mwnf-sibling-galleries__museum img')].map((img) => img.getAttribute('src'))).toEqual([
       expect.stringMatching(/\/theme\/assets\/dia\.jpg$/),
@@ -149,7 +150,7 @@ describe('website smoke test', () => {
   }, 60000)
 
   it("lists a partner's objects, each leading to its sheet", async () => {
-    const [partners, items, paths] = await loadEntities(['partners', 'items', 'legacy_paths'])
+    const [partners, items] = await loadEntities(['partners', 'items'])
     const turin = partners.find((partner) => partner.id === paths.partners['it/Mus06'])
     const { app, host } = await mountOn(`#/partner/${turin.id}/objects`, '.mwnf-dxa-gallery-objects__name')
 
@@ -162,7 +163,7 @@ describe('website smoke test', () => {
   }, 60000)
 
   it("renders an object's sheet as legacy's, linked to the gallery that shows it", async () => {
-    const [items, paths] = await loadEntities(['items', 'legacy_paths'])
+    const [items] = await loadEntities(['items'])
     const bordino = items.find((item) => item.id === paths.items['GALLERIES/it/Mus06/1'])
     const { app, host } = await mountOn(`#/item/${bordino.id}`, '.mwnf-dxa-sheet, .mwnf-sheet')
 
@@ -191,7 +192,7 @@ describe('website smoke test', () => {
     list.app.unmount()
 
     // Legacy's partner address names the museum by country and legacy id.
-    const [partners, items, paths] = await loadEntities(['partners', 'items', 'legacy_paths'])
+    const [partners, items] = await loadEntities(['partners', 'items'])
     const swiss = partners.find((partner) => partner.id === paths.partners['sw/Mus01'])
     const profile = await mountSite(config, messages, '#/partner/GALLERIES/sw/Mus01/en')
     await vi.waitFor(() => expect(profile.router.currentRoute.value.name).toBe('partner'), { timeout: 20000 })

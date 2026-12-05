@@ -1,6 +1,4 @@
 import { entityRef, partnerView, useDataPackage } from '@museumwnf/viewer-core'
-import { chromePicture } from '@museumwnf/viewer-layout'
-import { chrome } from '../chrome.js'
 
 // The hub's records, read the one way every website reads them: lazily, each
 // entity a shared ref that stays `null` until a route declaring it in
@@ -41,14 +39,13 @@ export function galleryUrl(gallery) {
   return gallery?.url || null
 }
 
-/**
- * The gallery's tile picture: legacy's (the `zoom` size of the picture the
- * package's `image_path` names), kept in this repository at
- * `theme/assets/chrome/<image_path>` rather than read from the legacy media
- * server (inventory-app#2233, decision D7). A gallery with no copy shows none.
- */
+// Each gallery's tile picture: legacy's, a site picture the inventory does
+// not hold (pass 6, N4), kept here under the gallery's id. A gallery with no
+// copy shows none.
+const tiles = import.meta.glob('../assets/tiles/*.jpg', { eager: true, import: 'default' })
+
 export function galleryImage(gallery) {
-  return chromePicture(chrome, gallery?.image_path)
+  return tiles[`../assets/tiles/${gallery?.id}.jpg`] ?? null
 }
 
 // Each gallery's icon on the galleries list: legacy's own pictures, which only
@@ -85,14 +82,12 @@ export const partnerViewCtx = {
 }
 
 /**
- * Legacy's featured partners: `count` of them at random, as viewer-core's
- * `partnerView()` builds them, drawn from the partners the panel marks
- * Featured (partners.json `featured`), or from every partner while none is.
+ * Legacy's featured partners: `count` of them at random among every partner,
+ * as legacy's `partners/featured` drew them, built by viewer-core's
+ * `partnerView()`. Featuring is the site's rule, not an inventory flag.
  */
 export function featuredPartners(count, lang = 'en') {
-  const all = partners.value ?? []
-  const featured = all.filter((partner) => partner.featured === true)
-  return pickRandom(featured.length ? featured : all, count).map((partner) =>
+  return pickRandom(partners.value ?? [], count).map((partner) =>
     partnerView(partner, pkg.tr('partners', partner.id, lang), partnerViewCtx),
   )
 }

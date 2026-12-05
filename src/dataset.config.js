@@ -1,5 +1,5 @@
 import {
-  languageLabels, loadEntities, mwnfLinks, offeredLanguages, sectionMeta, useDataPackage,
+  languageLabels, mwnfLinks, offeredLanguages, sectionMeta, useDataPackage,
 } from '@museumwnf/viewer-core'
 import { mwnfSocialLinks } from '@museumwnf/viewer-layout'
 import {
@@ -8,6 +8,7 @@ import {
 } from '@museumwnf/viewer-layout/dxa'
 import { chrome } from './chrome.js'
 import HubHome from './views/HubHome.vue'
+import legacyPaths from './legacy-paths.json'
 import GalleriesList from './views/GalleriesList.vue'
 
 // The whole declaration of the galleries hub. Before it mounts, the website
@@ -36,19 +37,19 @@ const languages = offeredLanguages({ entity: LANGUAGE_ENTITY })
 const meta = sectionMeta(['gallery', 'items', 'partners', 'countries'])
 
 
-// Legacy's addresses, resolved by the package (`legacy_paths.json`,
-// galleries-data 1.0.19): the website looks an address up and knows no legacy key.
+// Legacy's addresses: a fixed list kept in this repository
+// (src/legacy-paths.json, frozen from galleries-data 1.0.22's
+// legacy_paths.json, pass 6 E6b). Old addresses never change, so the list
+// does not either; a record added since has no legacy address.
 
 /** An object's id by legacy's address (`<database>/<country>/<museum id>/<number>`). */
-async function itemIdByLegacyPath(database, country, museum, number) {
-  const [paths] = await loadEntities(['legacy_paths'])
-  return paths?.items?.[`${database}/${country}/${museum}/${number}`] ?? null
+function itemIdByLegacyPath(database, country, museum, number) {
+  return legacyPaths.items[`${database}/${country}/${museum}/${number}`] ?? null
 }
 
 /** A partner's id by legacy's address (`<country>/<museum id>`). */
-async function partnerIdByLegacyPath(country, museum) {
-  const [paths] = await loadEntities(['legacy_paths'])
-  return paths?.partners?.[`${country}/${museum}`] ?? null
+function partnerIdByLegacyPath(country, museum) {
+  return legacyPaths.partners[`${country}/${museum}`] ?? null
 }
 
 export default {
@@ -141,12 +142,12 @@ export default {
     headerTitle: 'galleries.identity.title',
     bannerEyebrow: 'galleries.home.welcomeTo',
     bannerTitle: 'galleries.identity.title',
-    bannerImage: 'chrome/thematic_gallery/thg_galleries/45/banner.jpg',
+    bannerImage: 'banner.jpg',
   },
 
   // The site's own chrome files (inventory-app#2233 D7), all legacy's: the
-  // MWNF logo, the three virtual museums' banners, gallery 45's banner and
-  // every gallery's tile picture (src/chrome.js).
+  // MWNF logo, the three virtual museums' banners and the hub's banner
+  // (src/chrome.js). Each gallery's tile picture sits in src/assets/tiles.
   chrome,
   brand: { logo: 'logo.png', alt: 'galleries.identity.organisation' },
 
@@ -223,23 +224,23 @@ export default {
     { path: '/galleries', resolve: () => ({ name: 'galleries', params: { page: '1' } }) },
     {
       path: '/partner/:database/:country/:museum/:language?',
-      resolve: async ({ country, museum }) => {
-        const id = await partnerIdByLegacyPath(country, museum)
+      resolve: ({ country, museum }) => {
+        const id = partnerIdByLegacyPath(country, museum)
         return id ? { name: 'partner', params: { id } } : null
       },
     },
     {
       path: '/partner-objects/:database/:country/:museum/:page?',
-      resolve: async ({ country, museum, page }) => {
-        const id = await partnerIdByLegacyPath(country, museum)
+      resolve: ({ country, museum, page }) => {
+        const id = partnerIdByLegacyPath(country, museum)
         if (!id) return null
         return { name: 'partner-objects', params: { id }, query: Number(page) > 1 ? { page } : {} }
       },
     },
     {
       path: '/database-item/:database/:country/:museum/:number/:language?',
-      resolve: async ({ database, country, museum, number }) => {
-        const id = await itemIdByLegacyPath(database, country, museum, number)
+      resolve: ({ database, country, museum, number }) => {
+        const id = itemIdByLegacyPath(database, country, museum, number)
         return id ? { name: 'item', params: { id } } : null
       },
     },
