@@ -41,6 +41,9 @@ const meta = sectionMeta(['gallery', 'items', 'partners', 'countries'])
 // (src/legacy-paths.json, frozen from galleries-data 1.0.22's
 // legacy_paths.json, pass 6 E6b). Old addresses never change, so the list
 // does not either; a record added since has no legacy address.
+// `countries` lists the old country codes that are not the country's ISO
+// code (`?country=uk`) and the country id each stands for (pass 8, W1r:
+// viewer-core 2.37.0 reads it from the config's `legacyPaths`).
 
 /** An object's id by legacy's address (`<database>/<country>/<museum id>/<number>`). */
 function itemIdByLegacyPath(database, country, museum, number) {
@@ -78,6 +81,10 @@ export default {
 
   // The site language. One per visit, negotiated once by viewer-core.
   languages,
+
+  // The site's fixed list of legacy addresses (above): viewer-core reads its
+  // `countries` for an old country code.
+  legacyPaths,
 
   // Legacy's hub is a DXA gallery (dxa-client, site galleries, gallery 45),
   // so its chrome is the gallery family's shell, fed from `galleryShell`
