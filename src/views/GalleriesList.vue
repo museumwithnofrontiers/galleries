@@ -24,9 +24,10 @@ const PAGE_SIZE = 8
 const FEATURED_COUNT = 6
 
 const all = computed(() => galleries.value ?? [])
-const paged = computed(() => Boolean(route.params.page))
+// `?page=<n>` (ADR 009): eight galleries a page; none, every gallery.
+const paged = computed(() => Boolean(route.query.page))
 const lastPage = computed(() => Math.max(1, Math.ceil(all.value.length / PAGE_SIZE)))
-const page = computed(() => Math.min(Math.max(1, Number(route.params.page) || 1), lastPage.value))
+const page = computed(() => Math.min(Math.max(1, Number(route.query.page) || 1), lastPage.value))
 const shown = computed(() => (paged.value ? all.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE) : all.value))
 const pageInfo = computed(() => ({ currentPage: page.value, lastPage: lastPage.value }))
 
@@ -34,7 +35,7 @@ const featured = ref([])
 onMounted(() => { featured.value = pickRandom(all.value, FEATURED_COUNT) })
 
 function goToPage(n) {
-  router.push({ name: 'galleries', params: { page: String(n) } })
+  router.push({ name: 'galleries', query: { page: String(n) } })
 }
 
 function jump(event) {

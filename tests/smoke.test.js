@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { loadEntities, mergeMessages } from '@museumwnf/viewer-core'
+import { loadEntities, mergeMessages, routeRecordId } from '@museumwnf/viewer-core'
 import {
   checkOfferedLanguages, checkRoutes, checkSectionMeta, checkTextsRendered, mountSite,
 } from '@museumwnf/viewer-core/testing'
@@ -84,9 +84,9 @@ describe('website smoke test', () => {
     }
   })
 
-  it('lists every gallery the package carries on /list, each linked to its site', async () => {
+  it('lists every gallery the package carries on /galleries, each linked to its site', async () => {
     const [galleries] = await loadEntities(['galleries'])
-    const { app, host } = await mountOn('#/list', '.hub-list__card')
+    const { app, host } = await mountOn('#/galleries', '.hub-list__card')
 
     const cards = host.querySelectorAll('.hub-list__card')
     expect(cards).toHaveLength(galleries.length)
@@ -102,9 +102,9 @@ describe('website smoke test', () => {
     app.unmount()
   }, 60000)
 
-  it("pages the galleries eight at a time on /list/<page>, as legacy's list", async () => {
+  it("pages the galleries eight at a time on /galleries?page=<n>, as legacy's list", async () => {
     const [galleries] = await loadEntities(['galleries'])
-    const { app, host } = await mountOn('#/list/1', '.hub-list__card')
+    const { app, host } = await mountOn('#/galleries?page=1', '.hub-list__card')
 
     expect([...host.querySelectorAll('.hub-list__card')].map((card) => card.textContent.trim()))
       .toEqual(galleries.slice(0, 8).map((gallery) => gallery.names.en))
@@ -185,10 +185,14 @@ describe('website smoke test', () => {
   }
 
   it("redirects legacy's addresses to their pages", async () => {
-    // The list's address before it took legacy's own.
-    const list = await mountSite(config, messages, '#/galleries')
+    // ADR 009: 3.x's list addresses, legacy's own, keep their page in the query.
+    const all = await mountSite(config, messages, '#/list')
+    await vi.waitFor(() => expect(all.router.currentRoute.value.name).toBe('galleries'), { timeout: 20000 })
+    expect(all.router.currentRoute.value.query).toEqual({})
+    all.app.unmount()
+    const list = await mountSite(config, messages, '#/list/2')
     await vi.waitFor(() => expect(list.router.currentRoute.value.name).toBe('galleries'), { timeout: 20000 })
-    expect(list.router.currentRoute.value.params.page).toBe('1')
+    expect(list.router.currentRoute.value.query.page).toBe('2')
     list.app.unmount()
 
     // Legacy's partner address names the museum by country and legacy id.
@@ -196,19 +200,27 @@ describe('website smoke test', () => {
     const swiss = partners.find((partner) => partner.id === paths.partners['sw/Mus01'])
     const profile = await mountSite(config, messages, '#/partner/GALLERIES/sw/Mus01/en')
     await vi.waitFor(() => expect(profile.router.currentRoute.value.name).toBe('partner'), { timeout: 20000 })
-    expect(profile.router.currentRoute.value.params.id).toBe(swiss.id)
+    expect(routeRecordId(profile.router.currentRoute.value)).toBe(swiss.id)
     profile.app.unmount()
 
     // Legacy's partner objects and object addresses.
     const objects = await mountSite(config, messages, '#/partner-objects/GALLERIES/sw/Mus01/2')
     await vi.waitFor(() => expect(objects.router.currentRoute.value.name).toBe('partner-objects'), { timeout: 20000 })
     expect(objects.router.currentRoute.value.query).toEqual({ page: '2' })
+    expect(objects.router.currentRoute.value.path).toMatch(new RegExp(`^/partner/[a-z0-9-]*-?${swiss.id.slice(0, 8)}/items$`))
     objects.app.unmount()
+
+    // ADR 009: 3.x's /partner/<id>/objects is /partner/<ref>/items.
+    const old = await mountSite(config, messages, `#/partner/${swiss.id}/objects?page=2`)
+    await vi.waitFor(() => expect(old.router.currentRoute.value.name).toBe('partner-objects'), { timeout: 20000 })
+    expect(old.router.currentRoute.value.path).toMatch(new RegExp(`^/partner/[a-z0-9-]*-?${swiss.id.slice(0, 8)}/items$`))
+    expect(old.router.currentRoute.value.query).toEqual({ page: '2' })
+    old.app.unmount()
 
     const bordino = items.find((item) => item.id === paths.items['GALLERIES/it/Mus06/1'])
     const sheet = await mountSite(config, messages, '#/database-item/GALLERIES/it/Mus06/1/en')
     await vi.waitFor(() => expect(sheet.router.currentRoute.value.name).toBe('item'), { timeout: 20000 })
-    expect(sheet.router.currentRoute.value.params.id).toBe(bordino.id)
+    expect(routeRecordId(sheet.router.currentRoute.value)).toBe(bordino.id)
     sheet.app.unmount()
   }, 60000)
 
@@ -219,7 +231,6 @@ describe('website smoke test', () => {
       checkRoutes(config, {
         names: ['home', 'galleries', 'partners', 'partner', 'partner-objects', 'item', 'about', 'credits'],
         legacyPaths: [
-          '/galleries',
           '/partner/:database/:country/:museum/:language?',
           '/partner-objects/:database/:country/:museum/:page?',
           '/database-item/:database/:country/:museum/:number/:language?',
@@ -229,7 +240,7 @@ describe('website smoke test', () => {
   })
 
   it('declares the entities every route reads', () => {
-    for (const route of config.extraViews) {
+    for (const route of config.extraViews.filter((r) => !r.redirect)) {
       expect(Array.isArray(route.meta?.entities), route.name).toBe(true)
     }
   })
