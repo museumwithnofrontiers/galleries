@@ -207,13 +207,13 @@ describe('website smoke test', () => {
     const objects = await mountSite(config, messages, '#/partner-objects/GALLERIES/sw/Mus01/2')
     await vi.waitFor(() => expect(objects.router.currentRoute.value.name).toBe('partner-objects'), { timeout: 20000 })
     expect(objects.router.currentRoute.value.query).toEqual({ page: '2' })
-    expect(objects.router.currentRoute.value.path).toMatch(new RegExp(`^/partner/[a-z0-9-]*-?${swiss.id.slice(0, 8)}/items$`))
+    expect(objects.router.currentRoute.value.path).toMatch(new RegExp(`^/partner/[a-z0-9-]*-?${swiss.id.slice(-8)}/items$`))
     objects.app.unmount()
 
     // ADR 009: 3.x's /partner/<id>/objects is /partner/<ref>/items.
     const old = await mountSite(config, messages, `#/partner/${swiss.id}/objects?page=2`)
     await vi.waitFor(() => expect(old.router.currentRoute.value.name).toBe('partner-objects'), { timeout: 20000 })
-    expect(old.router.currentRoute.value.path).toMatch(new RegExp(`^/partner/[a-z0-9-]*-?${swiss.id.slice(0, 8)}/items$`))
+    expect(old.router.currentRoute.value.path).toMatch(new RegExp(`^/partner/[a-z0-9-]*-?${swiss.id.slice(-8)}/items$`))
     expect(old.router.currentRoute.value.query).toEqual({ page: '2' })
     old.app.unmount()
 
