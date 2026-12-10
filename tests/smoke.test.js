@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { loadEntities, mergeMessages, routeRecordId } from '@museumwnf/viewer-core'
+import * as viewerCore from '@museumwnf/viewer-core'
 import {
   checkOfferedLanguages, checkRoutes, checkSectionMeta, checkTextsRendered, mountSite,
 } from '@museumwnf/viewer-core/testing'
@@ -8,6 +9,11 @@ import ownTexts from '../locales/en.json'
 import config, { LANGUAGE_ENTITY } from '../src/dataset.config.js'
 import { galleryIcon, galleryImage } from '../src/composables/hub.js'
 import paths from '../src/legacy-paths.json'
+
+// A link to one of the sites as the page draws it: in the visitor's language,
+// its record by short id, from viewer-layout 4.1.0 on (viewer-core's
+// siteLink, inventory-app#3063); as the package ships it before.
+const drawn = (url) => (typeof viewerCore.siteLink === 'function' ? viewerCore.siteLink(url) : url)
 
 // The same two layers main.js assembles, in the same order: the shared bundle
 // first, this website's own file last. Mounting without them would prove
@@ -61,7 +67,7 @@ describe('website smoke test', () => {
     // Each gallery links to its own website, at the address the package ships
     // ready (`url`, galleries-data 1.0.19): never legacy's host.
     const [galleries] = await loadEntities(['galleries'])
-    const urls = new Set(galleries.map((gallery) => gallery.url))
+    const urls = new Set(galleries.map((gallery) => drawn(gallery.url)))
     for (const link of host.querySelectorAll('a.mwnf-sibling-galleries__gallery')) {
       expect(urls.has(link.getAttribute('href')), link.getAttribute('href')).toBe(true)
       const { hostname } = new URL(link.getAttribute('href'))
@@ -171,7 +177,7 @@ describe('website smoke test', () => {
     expect(host.textContent).toContain('V 029')
     // "On display in": Historical Cars, on its new site.
     const cars = [...host.querySelectorAll('a')].find((a) => a.textContent.includes('Historical Cars'))
-    expect(cars.getAttribute('href')).toBe(`https://museumwithnofrontiers.github.io/historical-cars/#/item/${bordino.id}`)
+    expect(cars.getAttribute('href')).toBe(drawn(`https://museumwithnofrontiers.github.io/historical-cars/#/item/${bordino.id}`))
 
     app.unmount()
   }, 60000)
