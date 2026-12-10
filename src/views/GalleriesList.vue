@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useI18n } from '@museumwnf/viewer-core'
+import { siteLink, useI18n } from '@museumwnf/viewer-core'
 import { BackLink } from '@museumwnf/viewer-layout/content'
 import { LegacyPages } from '@museumwnf/viewer-layout/dxa'
 import { galleries, galleryIcon, galleryImage, galleryName, galleryUrl, pickRandom } from '../composables/hub.js'
@@ -68,7 +68,7 @@ function jump(event) {
           :is="galleryUrl(gallery) ? 'a' : 'span'"
           v-for="gallery in featured"
           :key="gallery.id"
-          :href="galleryUrl(gallery) ?? undefined"
+          :href="siteLink(galleryUrl(gallery)) ?? undefined"
           class="hub-list__featured-tile"
         >
           <img v-if="galleryImage(gallery)" :src="galleryImage(gallery)" alt="" loading="lazy" />
@@ -82,7 +82,7 @@ function jump(event) {
         :is="galleryUrl(gallery) ? 'a' : 'span'"
         v-for="gallery in shown"
         :key="gallery.id"
-        :href="galleryUrl(gallery) ?? undefined"
+        :href="siteLink(galleryUrl(gallery)) ?? undefined"
         class="hub-list__card"
       >
         <img v-if="galleryIcon(gallery)" :src="galleryIcon(gallery)" alt="" loading="lazy" />
