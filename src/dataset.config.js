@@ -1,5 +1,5 @@
 import {
-  languageLabels, mwnfLinks, offeredLanguages, sectionMeta, useDataPackage,
+  languageLabels, localAddress, mwnfLinks, offeredLanguages, sectionMeta, useDataPackage,
 } from '@museumwnf/viewer-core'
 import { mwnfSocialLinks } from '@museumwnf/viewer-layout'
 import {
@@ -35,6 +35,15 @@ const languages = offeredLanguages({ entity: LANGUAGE_ENTITY })
 // reads on top of that; every page loads the hub's record and its objects,
 // which the shell's banner caption reads, as on a gallery site.
 const meta = sectionMeta(['gallery', 'items', 'partners', 'countries'])
+
+// ADR 009: a page names its record by reference (`<slug>-<short id>`; the
+// router hands the view the full UUID).
+const ITEM_REF = { id: 'items' }
+const PARTNER_REF = { id: 'partners' }
+
+// An address ADR 009 renamed: shared and bookmarked, it redirects, with its
+// parameters and query.
+const renamed = (path, name) => ({ path, redirect: (to) => ({ name, params: to.params, query: to.query, hash: to.hash }) })
 
 
 // Legacy's addresses: a fixed list kept in this repository
@@ -121,14 +130,14 @@ export default {
 
   // Legacy's banner: a strip with the hub's name on the home page, its "»"
   // leading to the galleries list's first page; a section strip on every
-  // other page, titled "Galleries List" over every gallery (/list) and not
-  // at all over a page of them (/list/<page>).
+  // other page, titled "Galleries List" over every gallery (/galleries) and
+  // not at all over a page of them (/galleries?page=<n>).
   banner: {
     variant: ({ section }) => (section === 'home' ? 'strip' : 'section'),
     captionLabel: 'layout.banner.detailFrom',
-    title: ({ route, t }) => (route?.name === 'galleries' && !route.params.page ? t('galleries.list.bannerTitle') : ''),
+    title: ({ route, t }) => (route?.name === 'galleries' && !route.query?.page ? t('galleries.list.bannerTitle') : ''),
     enter: ({ section, t }) => (section === 'home'
-      ? { label: '»', href: '#/list/1', ariaLabel: t('gallery.nav.allGalleries') }
+      ? { label: '»', href: localAddress({ path: '/galleries', query: { page: '1' } }), ariaLabel: t('gallery.nav.allGalleries') }
       : null),
   },
 
@@ -167,8 +176,9 @@ export default {
       meta: meta('home', 'galleries', 'partners', 'countries'),
     },
     {
-      // Legacy's own addresses: /list, every gallery; /list/<page>, eight of them.
-      path: '/list/:page?',
+      // Every gallery; `?page=<n>`, eight of them, as legacy's /list and
+      // /list/<page> (ADR 009: a page number is in the query).
+      path: '/galleries',
       name: 'galleries',
       component: GalleriesList,
       meta: meta('galleries', 'galleries'),
@@ -184,23 +194,26 @@ export default {
       name: 'partner',
       component: PartnerDetail,
       props: (route) => ({ id: route.params.id, family: galleryPartnerDetail }),
-      meta: meta('partners', 'partners', 'countries', 'items', 'languages'),
+      meta: { ...meta('partners', 'partners', 'countries', 'items', 'languages'), refs: PARTNER_REF },
     },
     {
-      path: '/partner/:id/objects',
+      path: '/partner/:id/items',
       name: 'partner-objects',
       component: GalleryPartnerObjects,
-      meta: meta('partners', 'partners', 'countries', 'items'),
+      meta: { ...meta('partners', 'partners', 'countries', 'items'), refs: PARTNER_REF },
     },
     {
       path: '/item/:id',
       name: 'item',
       component: GalleryItemDetail,
       props: true,
-      meta: meta(
-        'database', 'items', 'partners', 'countries', 'languages', 'tags', 'dynasties', 'glossary', 'timelines',
-        'timeline_events',
-      ),
+      meta: {
+        ...meta(
+          'database', 'items', 'partners', 'countries', 'languages', 'tags', 'dynasties', 'glossary', 'timelines',
+          'timeline_events',
+        ),
+        refs: ITEM_REF,
+      },
     },
     // The About and Credits pages as a gallery's, in legacy's centred column:
     // About reads the shared entry, which locales/en.json overloads with the
@@ -218,12 +231,16 @@ export default {
       props: { bodyKey: 'galleries.credits.body' },
       meta: meta('credits'),
     },
+    // 3.x's addresses: legacy's list, and a partner's objects.
+    {
+      path: '/list/:page?',
+      redirect: (to) => ({ name: 'galleries', query: { ...to.query, ...(to.params.page ? { page: to.params.page } : {}) }, hash: to.hash }),
+    },
+    renamed('/partner/:id/objects', 'partner-objects'),
   ],
 
   // Legacy's addresses, each resolving onto a canonical route above.
   legacyRoutes: [
-    // The list's address before it took legacy's own.
-    { path: '/galleries', resolve: () => ({ name: 'galleries', params: { page: '1' } }) },
     {
       path: '/partner/:database/:country/:museum/:language?',
       resolve: ({ country, museum }) => {
